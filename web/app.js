@@ -18,7 +18,44 @@ function addResourceLink(container,item){const a=document.createElement('a');a.h
 function showRecommendation(){const chosen=sounds.find(x=>x.id===recommendation);const video=videoChoices.find(x=>x.id===recommendation);$('recommendation').replaceChildren();const label=document.createElement('strong');label.textContent=video?'AI pick: '+video.name:'AI pick: '+(chosen?.name||'a gentle sound');$('recommendation').append(label);if(video){const a=document.createElement('a');a.href=video.url;a.target='_blank';a.rel='noopener noreferrer';a.textContent='Play recommended video ↗';$('recommendation').append(a);}else if(chosen){const b=document.createElement('button');b.type='button';b.className='primary';b.textContent='Play '+chosen.name;b.onclick=()=>play(recommendation);$('recommendation').append(b);}const videos=$('other-videos');videos.replaceChildren();for(const item of videoChoices.filter(x=>x.id!==recommendation))addResourceLink(videos,item);const games=$('other-games');games.replaceChildren();for(const item of gameChoices)addResourceLink(games,item);}
 select();document.querySelectorAll('[data-sound]').forEach(b=>b.onclick=()=>{stop();sound=b.dataset.sound;state.selectedSound=sound;if(state.reply)saved();select();});
 async function play(soundId=sound){try{const chosen=sounds.find(item=>item.id===soundId);if(!chosen){$('sound-status').textContent='Open the recommended video with the link above.';return;}if(chosen.src){if(recording)return;const audio=new Audio(chosen.src);recording=audio;audio.volume=Math.min(1,Number($('volume').value)/100*(chosen.volumeBoost||1));audio.onended=()=>{if(recording===audio){recording=null;$('sound-status').textContent='Recording finished. Tap to play again.';}};audio.onerror=()=>{if(recording===audio){recording=null;$('sound-status').textContent='This recording could not play. Please try another sound.';}};$('sound-status').textContent='Loading '+chosen.name+'…';await audio.play();if(recording===audio)$('sound-status').textContent='Playing '+chosen.name+' • '+chosen.credit;return;}ctx ||= new AudioContext();await ctx.resume();if(!master){master=ctx.createGain();master.gain.value=Number($('volume').value)/100;master.connect(ctx.destination);}const now=ctx.currentTime;if(now-last<.10)return;last=now;const item=chosen;const duration=item.duration;const buffer=ctx.createBuffer(1,Math.ceil(ctx.sampleRate*duration),ctx.sampleRate);const arr=buffer.getChannelData(0);let smooth=0;for(let i=0;i<arr.length;i++){const noise=Math.random()*2-1;smooth=.96*smooth+.04*noise;arr[i]=item.texture==='tap'?smooth*3:item.texture==='noise'?noise*.18:smooth*2;}const src=ctx.createBufferSource();src.buffer=buffer;const gain=ctx.createGain();gain.gain.setValueAtTime(0,now);gain.gain.linearRampToValueAtTime(.7,now+.025);gain.gain.exponentialRampToValueAtTime(.001,now+duration);src.connect(gain).connect(master);src.start();voices.push(src);src.onended=()=>{voices=voices.filter(v=>v!==src);src.disconnect();gain.disconnect();};$('sound-status').textContent='Making '+chosen.name+' • tap again or move across the pad.';}catch{$('sound-status').textContent='Sound could not start. Try another browser or check your device sound.';}}
-function stop(){if(recording){recording.pause();recording.currentTime=0;recording=null;}voices.forEach(v=>{try{v.stop();}catch{}});voices=[];$('sound-status').textContent='Sound stopped. Start again whenever you like.';}
+let makerPointer=null,lastMadeNote=0;
+const makerPad=$('sound-maker-pad');
+async function makeSound(e){
+  e.preventDefault();
+  const stamp=performance.now();
+  if(stamp-lastMadeNote<95)return;
+  lastMadeNote=stamp;
+  try{
+    ctx ||= new AudioContext();
+    await ctx.resume();
+    if(!master){master=ctx.createGain();master.gain.value=Number($('volume').value)/100;master.connect(ctx.destination);}
+    const rect=makerPad.getBoundingClientRect();
+    const x=Math.max(0,Math.min(0.999,(e.clientX-rect.left)/rect.width));
+    const y=Math.max(0,Math.min(0.999,(e.clientY-rect.top)/rect.height));
+    const notes=[0,2,4,7,9,12];
+    const note=notes[Math.floor(x*notes.length)];
+    const row=Math.floor(y*3);
+    const frequency=220*Math.pow(2,(note+(2-row)*12)/12);
+    const now=ctx.currentTime;
+    const oscillator=ctx.createOscillator();
+    const envelope=ctx.createGain();
+    oscillator.type=row===1?'triangle':'sine';
+    oscillator.frequency.value=frequency;
+    envelope.gain.setValueAtTime(.0001,now);
+    envelope.gain.linearRampToValueAtTime(.55,now+.018);
+    envelope.gain.exponentialRampToValueAtTime(.0001,now+.85);
+    oscillator.connect(envelope).connect(master);
+    oscillator.start(now);
+    oscillator.stop(now+.86);
+    voices.push(oscillator);
+    oscillator.onended=()=>{voices=voices.filter(voice=>voice!==oscillator);oscillator.disconnect();envelope.disconnect();};
+    $('maker-status').textContent=`Playing ${row===0?'a high':row===1?'a middle':'a low'} note. Tap another spot or glide to make a tune.`;
+  }catch{$('maker-status').textContent='Sound could not start. Try tapping again or check your device sound.';}
+}
+makerPad.onpointerdown=e=>{makerPointer=e.pointerId;makerPad.setPointerCapture(e.pointerId);makeSound(e);};
+makerPad.onpointermove=e=>{if(makerPointer===e.pointerId)makeSound(e);};
+makerPad.onpointerup=makerPad.onpointercancel=()=>{makerPointer=null;};
+makerPad.onkeydown=e=>{if(e.key===' '||e.key==='Enter'){const rect=makerPad.getBoundingClientRect();makeSound({preventDefault:()=>{},clientX:rect.left+rect.width/2,clientY:rect.top+rect.height/2});}};function stop(){makerPointer=null;if(recording){recording.pause();recording.currentTime=0;recording=null;}voices.forEach(v=>{try{v.stop();}catch{}});voices=[];$('sound-status').textContent='Sound stopped. Start again whenever you like.';}
 $('pad').onpointerdown=play;$('pad').onpointermove=e=>{if(e.pointerType==='mouse'||e.buttons)play();};$('pad').onkeydown=e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();play();}};
 $('volume').oninput=()=>{if(recording)recording.volume=Number($('volume').value)/100;if(master)master.gain.setTargetAtTime(Number($('volume').value)/100,ctx.currentTime,.025);};$('stop').onclick=stop;
 $('again').onclick=()=>{stop();$('studio').hidden=true;$('start').hidden=false;$('feeling').value='';$('feeling').focus();};

@@ -83,6 +83,11 @@ function playMakerTexture(frequency,now){
       playMakerNoise(now,.055,1900,.16);
       playMakerTone(frequency*2,'sine',now,.12,.13,-7);
       break;
+    case 'clickers':
+      playMakerNoise(now,.025,3600,.22);
+      playMakerTone(frequency*3,'sine',now,.07,.2,-12);
+      playMakerNoise(now+.055,.018,2800,.14);
+      break;
     default:
       playMakerTone(frequency,'sine',now,.72,.42,-2);
       playMakerTone(frequency*1.5,'triangle',now,.4,.1,-1);

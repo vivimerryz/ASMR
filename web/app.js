@@ -93,6 +93,15 @@ function playMakerTexture(frequency,now){
       playMakerTone(frequency*1.08,'triangle',now+.12,1.05,.11,1.5,.34);
       playMakerNoise(now+.18,.48,520,.045);
       break;
+    case 'taba':
+      playMakerTone(frequency*.72,'sine',now,.8,.38,-4,.08);
+      playMakerNoise(now+.05,.28,700,.11);
+      playMakerTone(frequency*1.04,'triangle',now+.14,.44,.09,-2,.05);
+      break;
+    case 'sand-squishy':
+      playMakerTone(frequency*.5,'triangle',now,.42,.22,-5,.035);
+      for(const offset of [0,.03,.07,.1,.14,.18,.22])playMakerNoise(now+offset,.025,850+Math.random()*800,.08);
+      break;
     default:
       playMakerTone(frequency,'sine',now,.72,.42,-2);
       playMakerTone(frequency*1.5,'triangle',now,.4,.1,-1);

@@ -25,14 +25,14 @@ document.querySelectorAll('[data-maker-texture]').forEach(button=>button.onclick
   makerTexture=button.dataset.makerTexture;
   document.querySelectorAll('[data-maker-texture]').forEach(option=>option.setAttribute('aria-pressed',String(option===button)));
 });
-function playMakerTone(frequency,type,start,duration,peak,slide=0){
+function playMakerTone(frequency,type,start,duration,peak,slide=0,attack=.025){
   const oscillator=ctx.createOscillator();
   const envelope=ctx.createGain();
   oscillator.type=type;
   oscillator.frequency.setValueAtTime(frequency,start);
   oscillator.frequency.exponentialRampToValueAtTime(Math.max(35,frequency*Math.pow(2,slide/12)),start+duration*.6);
   envelope.gain.setValueAtTime(.0001,start);
-  envelope.gain.linearRampToValueAtTime(peak,start+Math.min(.025,duration*.2));
+  envelope.gain.linearRampToValueAtTime(peak,start+Math.min(attack,duration*.45));
   envelope.gain.exponentialRampToValueAtTime(.0001,start+duration);
   oscillator.connect(envelope).connect(master);
   oscillator.start(start);
@@ -87,6 +87,11 @@ function playMakerTexture(frequency,now){
       playMakerNoise(now,.025,3600,.22);
       playMakerTone(frequency*3,'sine',now,.07,.2,-12);
       playMakerNoise(now+.055,.018,2800,.14);
+      break;
+    case 'slow-rising':
+      playMakerTone(frequency*.72,'sine',now,1.35,.4,2.5,.48);
+      playMakerTone(frequency*1.08,'triangle',now+.12,1.05,.11,1.5,.34);
+      playMakerNoise(now+.18,.48,520,.045);
       break;
     default:
       playMakerTone(frequency,'sine',now,.72,.42,-2);

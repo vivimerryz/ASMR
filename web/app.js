@@ -22,13 +22,13 @@ let makerPointer=null,lastMadeNote=0;
 const makerPad=$('sound-maker-pad');
 let makerTexture='needoh';
 const texturePreviews={
-  needoh:{title:'NeeDoh-style squishy',image:'/images/needoh-squishy.png',video:'RIhPT78PYcM'},
-  'coconut-oil':{title:'Coconut oil ball',image:'/images/coconut-oil-ball.png',video:'XriSXpyjuNI'},
-  'crunchy-butter':{title:'Crunchy butter',image:'/images/butter-squishy.png',video:'OO78oQqO7Do',start:243},
-  dumplings:{title:'Dumpling squishy',image:'/images/dumpling-squishy.png',video:'uu3vq4uPLmU'}
+  needoh:{title:'NeeDoh-style squishy',image:'/images/needoh-squishy.png'},
+  'coconut-oil':{title:'Coconut oil ball',image:'/images/coconut-oil-ball.png'},
+  'crunchy-butter':{title:'Crunchy butter',image:'/images/butter-squishy.png'},
+  dumplings:{title:'Dumpling squishy',image:'/images/dumpling-squishy.png'}
 };
-const texturePreview=$('texture-preview'),textureVideo=$('texture-preview-video');
-function closeTexturePreview(){texturePreview.close();textureVideo.src='';}
+const texturePreview=$('texture-preview');
+function closeTexturePreview(){texturePreview.close();}
 document.querySelectorAll('[data-maker-texture]').forEach(button=>button.onclick=()=>{
   makerTexture=button.dataset.makerTexture;
   document.querySelectorAll('[data-maker-texture]').forEach(option=>option.setAttribute('aria-pressed',String(option===button)));
@@ -37,9 +37,9 @@ document.querySelectorAll('[data-maker-texture]').forEach(button=>button.onclick
     $('texture-preview-title').textContent=preview.title;
     $('texture-preview-image').src=preview.image;
     $('texture-preview-image').alt=preview.title;
-    textureVideo.src=`https://www.youtube-nocookie.com/embed/${preview.video}?autoplay=1&playsinline=1&rel=0${preview.start?`&start=${preview.start}`:''}`;
+    $('texture-preview-status').textContent='Tap the picture to hear its squish sound.';
     texturePreview.showModal();
-    $('maker-status').textContent=`Showing ${preview.title}. The squishy sound video is ready.`;
+    $('maker-status').textContent=`Showing ${preview.title}. Tap the picture to play its squish sound.`;
   }else if(makerTexture==='sound-pad'){
     $('maker-status').textContent='Sound pad selected. Tap or glide across the pad to make gentle notes.';
   }else{
@@ -47,8 +47,12 @@ document.querySelectorAll('[data-maker-texture]').forEach(button=>button.onclick
   }
 });
 $('texture-preview-close').onclick=closeTexturePreview;
+ $('texture-preview-play').onclick=()=>{
+  const rect=makerPad.getBoundingClientRect();
+  $('texture-preview-status').textContent=`Playing the ${texturePreviews[makerTexture]?.title||'squishy'} sound.`;
+  makeSound({preventDefault:()=>{},clientX:rect.left+rect.width/2,clientY:rect.top+rect.height/2});
+};
 texturePreview.addEventListener('click',e=>{if(e.target===texturePreview)closeTexturePreview();});
-texturePreview.addEventListener('close',()=>{textureVideo.src='';});
 function playMakerTone(frequency,type,start,duration,peak,slide=0,attack=.025){
   const oscillator=ctx.createOscillator();
   const envelope=ctx.createGain();

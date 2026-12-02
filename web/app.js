@@ -20,6 +20,74 @@ select();document.querySelectorAll('[data-sound]').forEach(b=>b.onclick=()=>{sto
 async function play(soundId=sound){try{const chosen=sounds.find(item=>item.id===soundId);if(!chosen){$('sound-status').textContent='Open the recommended video with the link above.';return;}if(chosen.src){if(recording)return;const audio=new Audio(chosen.src);recording=audio;audio.volume=Math.min(1,Number($('volume').value)/100*(chosen.volumeBoost||1));audio.onended=()=>{if(recording===audio){recording=null;$('sound-status').textContent='Recording finished. Tap to play again.';}};audio.onerror=()=>{if(recording===audio){recording=null;$('sound-status').textContent='This recording could not play. Please try another sound.';}};$('sound-status').textContent='Loading '+chosen.name+'…';await audio.play();if(recording===audio)$('sound-status').textContent='Playing '+chosen.name+' • '+chosen.credit;return;}ctx ||= new AudioContext();await ctx.resume();if(!master){master=ctx.createGain();master.gain.value=Number($('volume').value)/100;master.connect(ctx.destination);}const now=ctx.currentTime;if(now-last<.10)return;last=now;const item=chosen;const duration=item.duration;const buffer=ctx.createBuffer(1,Math.ceil(ctx.sampleRate*duration),ctx.sampleRate);const arr=buffer.getChannelData(0);let smooth=0;for(let i=0;i<arr.length;i++){const noise=Math.random()*2-1;smooth=.96*smooth+.04*noise;arr[i]=item.texture==='tap'?smooth*3:item.texture==='noise'?noise*.18:smooth*2;}const src=ctx.createBufferSource();src.buffer=buffer;const gain=ctx.createGain();gain.gain.setValueAtTime(0,now);gain.gain.linearRampToValueAtTime(.7,now+.025);gain.gain.exponentialRampToValueAtTime(.001,now+duration);src.connect(gain).connect(master);src.start();voices.push(src);src.onended=()=>{voices=voices.filter(v=>v!==src);src.disconnect();gain.disconnect();};$('sound-status').textContent='Making '+chosen.name+' • tap again or move across the pad.';}catch{$('sound-status').textContent='Sound could not start. Try another browser or check your device sound.';}}
 let makerPointer=null,lastMadeNote=0;
 const makerPad=$('sound-maker-pad');
+let makerTexture='needoh';
+document.querySelectorAll('[data-maker-texture]').forEach(button=>button.onclick=()=>{
+  makerTexture=button.dataset.makerTexture;
+  document.querySelectorAll('[data-maker-texture]').forEach(option=>option.setAttribute('aria-pressed',String(option===button)));
+});
+function playMakerTone(frequency,type,start,duration,peak,slide=0){
+  const oscillator=ctx.createOscillator();
+  const envelope=ctx.createGain();
+  oscillator.type=type;
+  oscillator.frequency.setValueAtTime(frequency,start);
+  oscillator.frequency.exponentialRampToValueAtTime(Math.max(35,frequency*Math.pow(2,slide/12)),start+duration*.6);
+  envelope.gain.setValueAtTime(.0001,start);
+  envelope.gain.linearRampToValueAtTime(peak,start+Math.min(.025,duration*.2));
+  envelope.gain.exponentialRampToValueAtTime(.0001,start+duration);
+  oscillator.connect(envelope).connect(master);
+  oscillator.start(start);
+  oscillator.stop(start+duration+.01);
+  voices.push(oscillator);
+  oscillator.onended=()=>{voices=voices.filter(voice=>voice!==oscillator);oscillator.disconnect();envelope.disconnect();};
+}
+function playMakerNoise(start,duration,cutoff,peak){
+  const buffer=ctx.createBuffer(1,Math.ceil(ctx.sampleRate*duration),ctx.sampleRate);
+  const samples=buffer.getChannelData(0);
+  for(let i=0;i<samples.length;i++)samples[i]=Math.random()*2-1;
+  const source=ctx.createBufferSource();
+  const filter=ctx.createBiquadFilter();
+  const envelope=ctx.createGain();
+  filter.type='lowpass';filter.frequency.value=cutoff;
+  source.buffer=buffer;
+  envelope.gain.setValueAtTime(.0001,start);
+  envelope.gain.linearRampToValueAtTime(peak,start+.004);
+  envelope.gain.exponentialRampToValueAtTime(.0001,start+duration);
+  source.connect(filter).connect(envelope).connect(master);
+  source.start(start);source.stop(start+duration+.01);
+  voices.push(source);
+  source.onended=()=>{voices=voices.filter(voice=>voice!==source);source.disconnect();filter.disconnect();envelope.disconnect();};
+}
+function playMakerTexture(frequency,now){
+  switch(makerTexture){
+    case 'coconut-oil':
+      playMakerTone(frequency*.58,'sine',now,.82,.42,-1.5);
+      playMakerNoise(now,.36,620,.12);
+      break;
+    case 'slime':
+      playMakerTone(frequency,'triangle',now,.72,.28,3);
+      playMakerTone(frequency*1.5,'sine',now,.34,.12,-5);
+      break;
+    case 'water-beads':
+      for(let i=0;i<3;i++)playMakerTone(frequency*(1.5+i*.22),'sine',now+i*.1,.24,.22,-3);
+      break;
+    case 'crunchy-butter':
+      playMakerTone(frequency*.52,'sine',now,.34,.2,-3);
+      for(const offset of [0,.045,.11,.18,.27])playMakerNoise(now+offset,.045,2100,.18);
+      break;
+    case 'dumplings':
+      playMakerTone(frequency*.7,'triangle',now,.62,.34,-2);
+      playMakerNoise(now+.04,.24,900,.1);
+      playMakerTone(frequency*1.05,'sine',now+.1,.36,.11,-1);
+      break;
+    case 'soft-taps':
+      playMakerNoise(now,.055,1900,.16);
+      playMakerTone(frequency*2,'sine',now,.12,.13,-7);
+      break;
+    default:
+      playMakerTone(frequency,'sine',now,.72,.42,-2);
+      playMakerTone(frequency*1.5,'triangle',now,.4,.1,-1);
+  }
+}
 async function makeSound(e){
   e.preventDefault();
   const stamp=performance.now();
@@ -37,19 +105,9 @@ async function makeSound(e){
     const row=Math.floor(y*3);
     const frequency=220*Math.pow(2,(note+(2-row)*12)/12);
     const now=ctx.currentTime;
-    const oscillator=ctx.createOscillator();
-    const envelope=ctx.createGain();
-    oscillator.type=row===1?'triangle':'sine';
-    oscillator.frequency.value=frequency;
-    envelope.gain.setValueAtTime(.0001,now);
-    envelope.gain.linearRampToValueAtTime(.55,now+.018);
-    envelope.gain.exponentialRampToValueAtTime(.0001,now+.85);
-    oscillator.connect(envelope).connect(master);
-    oscillator.start(now);
-    oscillator.stop(now+.86);
-    voices.push(oscillator);
-    oscillator.onended=()=>{voices=voices.filter(voice=>voice!==oscillator);oscillator.disconnect();envelope.disconnect();};
-    $('maker-status').textContent=`Playing ${row===0?'a high':row===1?'a middle':'a low'} note. Tap another spot or glide to make a tune.`;
+    playMakerTexture(frequency,now);
+    const textureName=document.querySelector(`[data-maker-texture="${makerTexture}"]`)?.textContent||'Sound pad';
+    $('maker-status').textContent=`${textureName}: ${row===0?'high':row===1?'middle':'low'} note. Tap another spot or glide to make a tune.`;
   }catch{$('maker-status').textContent='Sound could not start. Try tapping again or check your device sound.';}
 }
 makerPad.onpointerdown=e=>{makerPointer=e.pointerId;makerPad.setPointerCapture(e.pointerId);makeSound(e);};

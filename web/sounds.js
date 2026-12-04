@@ -8,6 +8,7 @@ export const sounds = [
   {id:'crunchy-eating', name:'Crunchy eating', icon:'◉', category:'Chewing', src:'/audio/crunchy-eating.wav', credit:'Eating a cracker, mouth open — rudmer_rotteveel (user-supplied recording)'},
   {id:'rain', name:'Rain on trash cans', icon:'☂', category:'Nature', src:'/audio/rain-on-trash-cans.wav', credit:'Rain on trash cans — timothyd4y (user-supplied recording)'},
   {id:'taps', name:'Soft taps', icon:'◌', category:'Tapping', duration:.18, texture:'tap'},
+  {id:'crunchy', name:'Gentle crunchy texture', icon:'✧', category:'Textures', duration:.65, texture:'crunch'},
   {id:'brush', name:'Brush', icon:'≋', category:'Textures', duration:.7, texture:'smooth'},
 ];
 

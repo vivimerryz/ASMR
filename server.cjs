@@ -16,7 +16,7 @@ function allowedOrigin(req) {
     return false;
   }
 }
-const files = { '/audio/haircut.wav':['audio/haircut.wav','audio/wav'], '/audio/light-brushing.ogg':['audio/light-brushing.ogg','audio/ogg'], '/audio/keyboard-scratching.wav':['audio/keyboard-scratching.wav','audio/wav'], '/audio/squishy-fruit.wav':['audio/squishy-fruit.wav','audio/wav'], '/audio/cracker-chewing.wav':['audio/cracker-chewing.wav','audio/wav'], '/audio/crunchy-eating.wav':['audio/crunchy-eating.wav','audio/wav'], '/audio/rain-on-trash-cans.wav':['audio/rain-on-trash-cans.wav','audio/wav'], '/images/needoh-squishy.png':['images/needoh-squishy.png','image/png'], '/images/coconut-oil-ball.png':['images/coconut-oil-ball.png','image/png'], '/images/dumpling-squishy.png':['images/dumpling-squishy.png','image/png'], '/images/butter-squishy.png':['images/butter-squishy.png','image/png'], '/': ['index.html','text/html'], '/app.js':['app.js','text/javascript'], '/storage.js':['storage.js','text/javascript'], '/sounds.js':['sounds.js','text/javascript'], '/resources.js':['resources.js','text/javascript'], '/style.css':['style.css','text/css'] };
+const files = { '/audio/haircut.wav':['audio/haircut.wav','audio/wav'], '/audio/light-brushing.ogg':['audio/light-brushing.ogg','audio/ogg'], '/audio/keyboard-scratching.wav':['audio/keyboard-scratching.wav','audio/wav'], '/audio/squishy-fruit.wav':['audio/squishy-fruit.wav','audio/wav'], '/audio/cracker-chewing.wav':['audio/cracker-chewing.wav','audio/wav'], '/audio/crunchy-eating.wav':['audio/crunchy-eating.wav','audio/wav'], '/audio/rain-on-trash-cans.wav':['audio/rain-on-trash-cans.wav','audio/wav'], '/images/needoh-squishy.png':['images/needoh-squishy.png','image/png'], '/images/coconut-oil-ball.png':['images/coconut-oil-ball.png','image/png'], '/images/dumpling-squishy.png':['images/dumpling-squishy.png','image/png'], '/images/butter-squishy.png':['images/butter-squishy.png','image/png'], '/favicon.svg':['favicon.svg','image/svg+xml'], '/': ['index.html','text/html'], '/app.js':['app.js','text/javascript'], '/storage.js':['storage.js','text/javascript'], '/sounds.js':['sounds.js','text/javascript'], '/resources.js':['resources.js','text/javascript'], '/style.css':['style.css','text/css'] };
 http.createServer(async (req,res) => {
   res.setHeader('X-Content-Type-Options','nosniff');
   res.setHeader('Cache-Control','no-store');
@@ -32,11 +32,11 @@ http.createServer(async (req,res) => {
   if (busy) return fail(429,'Please wait for the current reply.','Wait for the current AI reply to finish.');
   try {
     let body = ''; for await (const chunk of req) {body += chunk; if (body.length > 8000) return fail(413,'Please write a shorter message.','Write a shorter check-in and try again.');}
-    const {message, choices} = JSON.parse(body);
+    const {message, choices, previousRecommendation} = JSON.parse(body);
     if (typeof message !== 'string' || !message.trim() || message.length > 500) return fail(400,'Please type a feeling, up to 500 characters.','Type a short check-in and try again.');
     if (!Array.isArray(choices) || choices.length > 30 || choices.some(c => !c || typeof c.id !== 'string' || typeof c.name !== 'string' || typeof c.type !== 'string')) return fail(400,'Please refresh and try again.','Refresh the app and try again.');
     busy = true;
-    try {json(200,await askAI(message.trim(),choices));} finally {busy=false;}
+    try {json(200,await askAI(message.trim(),choices,previousRecommendation));} finally {busy=false;}
   } catch (error) {
     fail(502,error?.message || 'The AI could not answer just now.',error?.fix || 'Check the MindDo settings in .env and your internet connection, then try again.');
   }

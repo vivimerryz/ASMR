@@ -23,8 +23,11 @@ const makerPad=$('sound-maker-pad');
 let makerTexture='sound-pad';
 document.querySelectorAll('[data-maker-texture]').forEach(button=>button.onclick=()=>{
   makerTexture=button.dataset.makerTexture;
-  document.querySelectorAll('[data-maker-texture]').forEach(option=>option.setAttribute('aria-pressed',String(option===button)));
-  $('maker-status').textContent='Sound Pad selected. Tap or glide across the pad to make gentle notes.';
+  const opening=makerPad.hidden;
+  makerPad.hidden=!opening;
+  button.setAttribute('aria-pressed',String(opening));
+  button.setAttribute('aria-expanded',String(opening));
+  $('maker-status').textContent=opening?'Sound Pad is open. Tap or glide across it to make gentle notes.':'Sound Pad is closed.';
 });
 function playMakerTone(frequency,type,start,duration,peak,slide=0,attack=.025){
   const oscillator=ctx.createOscillator();

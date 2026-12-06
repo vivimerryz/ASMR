@@ -38,7 +38,9 @@ input{accent-color:#829fca}#stop{background:#edf7ff;color:#334b68}
 @media(max-width:600px){.feature-grid{grid-template-columns:1fr}.inline-controls{align-items:stretch}.sounds{grid-template-columns:repeat(auto-fit,minmax(110px,1fr))}}
 
 .inline-controls input[type=number]{width:110px;min-width:90px;padding:9px;border:1px solid #d7dfea;border-radius:9px;background:#fff;color:#334b68;font:inherit;font-size:12px}
-.studio-page[hidden]{display:none}.page-actions{display:flex;flex-wrap:wrap;gap:10px;margin:18px 0 28px}.page-actions button{padding:12px 16px;border-radius:12px;background:#edf7ff;color:#334b68;font-weight:600}.page-heading{margin:4px 0 18px}.page-heading h2{margin:6px 0 12px}.page-heading p{font-size:13px;line-height:1.6;color:#566578}.page-heading .text-button{margin-right:12px}.breathing-page{min-height:50vh}.breathing-card{max-width:520px;margin:24px auto;text-align:center}.breathing-card #breathing-status{font-size:16px;font-weight:600;color:#554064;min-height:24px}
-.breathing-actions{display:flex;justify-content:center;gap:8px;flex-wrap:wrap}.breathing-actions button:disabled{opacity:.5;cursor:not-allowed}
+.studio-page[hidden]{display:none}.page-actions{display:flex;flex-wrap:wrap;gap:10px;margin:18px 0 28px}.page-actions button{padding:12px 16px;border-radius:12px;background:#edf7ff;color:#334b68;font-weight:600}.page-heading{margin:4px 0 18px}.page-heading h2{margin:6px 0 12px}.page-heading p{font-size:13px;line-height:1.6;color:#566578}.page-heading .text-button{margin-right:12px}
+
 /* Give the app more room on wide screens while preserving mobile gutters. */
 header{max-width:1440px}main{max-width:1280px}.card{width:100%;max-width:1120px}.bottom{max-width:1120px}aside{max-width:820px}
+
+.new-checkin{display:inline-block;margin:0 0 18px}

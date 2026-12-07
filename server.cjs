@@ -25,6 +25,16 @@ http.createServer(async (req,res) => {
     res.writeHead(200, {'Content-Type':type + '; charset=utf-8'});
     return res.end(fs.readFileSync(path.join(__dirname,'web',file)));
   }
+  if (req.method === 'POST' && req.url === '/api/translate') {
+    const json = (status,data) => {res.writeHead(status,{'Content-Type':'application/json'});res.end(JSON.stringify(data));};
+    if (!allowedOrigin(req)) return json(403,{error:'Open the app from its own website, then try again.'});
+    try {
+      let raw = ''; for await (const chunk of req) {raw += chunk; if (raw.length > 20000) return json(413,{error:'Please translate a shorter page.'});}
+      req.body = JSON.parse(raw);
+      const res = { setHeader(){}, status(code){this.code=code;return this;}, json(data){json(this.code||200,data);} };
+      return await require('./api/translate.js')(req,res);
+    } catch { return json(400,{error:'Translation request was not valid.'}); }
+  }
   if (req.method !== 'POST' || req.url !== '/api/calm') { res.writeHead(404); return res.end('Not found'); }
   const json = (status,data) => {res.writeHead(status,{'Content-Type':'application/json'});res.end(JSON.stringify(data));};
   const fail = (status,message,fix) => { console.error(fix); json(status,{error:{message,fix}}); };
@@ -32,11 +42,11 @@ http.createServer(async (req,res) => {
   if (busy) return fail(429,'Please wait for the current reply.','Wait for the current AI reply to finish.');
   try {
     let body = ''; for await (const chunk of req) {body += chunk; if (body.length > 8000) return fail(413,'Please write a shorter message.','Write a shorter check-in and try again.');}
-    const {message, choices, previousRecommendation} = JSON.parse(body);
+    const {message, choices, previousRecommendation, language} = JSON.parse(body);
     if (typeof message !== 'string' || !message.trim() || message.length > 500) return fail(400,'Please type a feeling, up to 500 characters.','Type a short check-in and try again.');
     if (!Array.isArray(choices) || choices.length > 30 || choices.some(c => !c || typeof c.id !== 'string' || typeof c.name !== 'string' || typeof c.type !== 'string')) return fail(400,'Please refresh and try again.','Refresh the app and try again.');
     busy = true;
-    try {json(200,await askAI(message.trim(),choices,previousRecommendation));} finally {busy=false;}
+    try {json(200,await askAI(message.trim(),choices,previousRecommendation,language||'English'));} finally {busy=false;}
   } catch (error) {
     fail(502,error?.message || 'The AI could not answer just now.',error?.fix || 'Check the MindDo settings in .env and your internet connection, then try again.');
   }

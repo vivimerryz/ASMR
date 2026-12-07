@@ -17,7 +17,7 @@ module.exports = async function calm(req, res) {
       return fail(res, 400, 'Please try your check-in again.', 'Send a valid check-in from the app.');
     }
   }
-  const { message, choices, previousRecommendation } = body || {};
+  const { message, choices, previousRecommendation, language } = body || {};
   if (typeof message !== 'string' || !message.trim() || message.length > 500) {
     return fail(res, 400, 'Please type a feeling, up to 500 characters.', 'Type a short check-in and try again.');
   }
@@ -26,7 +26,7 @@ module.exports = async function calm(req, res) {
   }
 
   try {
-    const answer = await askAI(message.trim(), choices, previousRecommendation);
+    const answer = await askAI(message.trim(), choices, previousRecommendation, typeof language === 'string' ? language.slice(0, 80) : 'English');
     return res.status(200).json(answer);
   } catch (error) {
     return fail(res, 502, error?.message || 'The AI could not answer just now.', error?.fix || 'Check KEYGEN_URL and KEYGEN_TOKEN in Vercel settings, then try again.');
